@@ -132,7 +132,7 @@ claude plugin install gungnir@gungnir
 - **[trial](./skills/trial/SKILL.md)**
   在真实后端代码中并行实现两到三个方案，用同一组测试和测量比较，选定一版并删除其余。
 - **[wait-what](./skills/wait-what/SKILL.md)**
-  用户没听懂时，补足背景，并按理解情况逐步升级解释方式。
+  回答“为什么”、排查现象、机制、空间位置或改动效果类问题之前调用，决定用文字还是图示；用户没听懂时，补足背景并逐步升级解释方式。
 - **[wayfinder](./skills/wayfinder/SKILL.md)**
   为一次会话无法规划清楚的大任务建立决策地图，逐项解决问题，直到实施路径明确。
 
