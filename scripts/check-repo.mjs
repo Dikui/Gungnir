@@ -1,7 +1,7 @@
 // Check the repo invariants from AGENTS.md and docs/invocation.md:
 // implicit invocation, documented tiers, plugin manifest, README indexes and version sync.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
 
 import { ROOT, listSkills } from './skills.mjs'
 
@@ -70,12 +70,33 @@ for (const s of skills) {
   if (s.body.includes('须手动调用')) fail(file, 'body must not restrict a skill to manual invocation')
 }
 
+// Only documents explicitly linked by the entry point count as routes.
+// Ignore examples inside fenced blocks and never follow links out of the skill.
+function invocationText(skill) {
+  const prose = (text) => text.replace(/^\s*```[^\n]*\n[\s\S]*?^\s*```\s*$/gm, '')
+  const body = prose(skill.body)
+  const docs = new Set()
+  for (const [, ref] of body.matchAll(/\]\(([^)\n#]+\.md)(?:#[^)\n]+)?\)/g)) {
+    if (/^[a-z]+:/i.test(ref)) continue
+    const file = resolve(skill.dir, ref)
+    if (!file.startsWith(skill.dir + sep) || !existsSync(file) ||
+        !realpathSync(file).startsWith(realpathSync(skill.dir) + sep) || !statSync(file).isFile()) {
+      fail(`${skill.path}/SKILL.md`, `missing or out-of-scope reference: ${ref}`)
+      continue
+    }
+    docs.add(file)
+  }
+  return [body, ...Array.from(docs, (file) => prose(readFileSync(file, 'utf8')))].join('\n')
+}
+
+for (const skill of skills) skill.invocations = invocationText(skill)
+
 // Every caller listed in docs/invocation.md must actually reference the skill.
 for (const [, name, callers] of invocationDoc.matchAll(/^\| `([^`]+)` \| ([^|]+) \|/gm)) {
   for (const caller of callers.split('、').map((c) => c.trim())) {
     const s = skills.find((skill) => skill.name === caller)
     if (!s) fail('docs/invocation.md', `${name}: unknown caller ${caller}`)
-    else if (!new RegExp(`/${name}(?![A-Za-z0-9-])`).test(s.body)) {
+    else if (!new RegExp(`/${name}(?![A-Za-z0-9-])`).test(s.invocations)) {
       fail('docs/invocation.md', `${name}: ${caller} does not reference /${name}`)
     }
   }
@@ -83,7 +104,7 @@ for (const [, name, callers] of invocationDoc.matchAll(/^\| `([^`]+)` \| ([^|]+)
 
 // Entry skills must be discoverable through ask-dikui.
 const askDikuiFile = 'skills/ask-dikui/SKILL.md'
-const askDikui = read(askDikuiFile)
+const askDikui = skills.find((s) => s.name === 'ask-dikui')?.invocations ?? ''
 for (const s of skills) {
   if (s.name === 'ask-dikui' || s.group !== 'User-invoked' || s.meta['user-invocable'] === 'false') continue
   const name = s.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

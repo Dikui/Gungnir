@@ -101,4 +101,4 @@ description: 用深模块原则设计接口、选择可替换位置，并提高�
 ## 进一步设计
 
 - 深化一组有依赖关系的模块时，读 [DEEPENING.md](DEEPENING.md)：依赖分类、seam 原则，以及用新测试替换旧测试而非继续叠加。
-- 比较不同接口时，读 [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md)：并行设计差异明显的接口，按 depth、locality 和 seam 位置比较。
+- 需要比较不同接口时，读 [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md)，沿用相同约束比较 depth、locality 和 seam。

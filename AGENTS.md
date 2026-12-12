@@ -12,6 +12,8 @@ Skills 平铺在 `skills/` 下，每个技能一个目录：`skills/<名称>/SKI
 
 本仓库也是一个单 plugin 的 Claude Code marketplace：`.claude-plugin/marketplace.json` 列出唯一的 `gungnir` plugin，插件根目录是 `skills/`，安装时只复制该目录，仓库其余文件不进安装包。技能不得引用 `skills/` 以外的文件。修改 `skills/.claude-plugin/plugin.json` 或 marketplace manifest 后，运行 `claude plugin validate . --strict` 和 `claude plugin validate skills --strict`。
 
+用户当前的明确指令优先于技能默认流程。验收、部署和同步各按授权范围执行。
+
 ## Agent skills
 
 ### Issue tracker
@@ -32,7 +34,7 @@ single-context：根目录 `GLOSSARY.md` 加 `docs/adr/`。涉及业务或架构
 
 ### Testing
 
-开发中只运行受影响的检查，按 `/local-test` 做：改技能、README 或清单后运行 `node scripts/check-repo.mjs`；改 safe-push 扫描运行 `bash scripts/test-safe-push-scan.sh`；改 pre-push 模板运行 `sh scripts/test-pre-push.sh`；改 `dsh-plugin/` 运行 `cd dsh-plugin && npm test`。全量检查写在 `.githooks/pre-push`，由它在版本号（`skills/.claude-plugin/plugin.json`）前两位变化时运行。
+开发时按改动选择检查，复杂验证参考 `/local-test`。改技能、README 或清单后运行 `node scripts/check-repo.mjs`。改 safe-push 扫描运行 `bash scripts/test-safe-push-scan.sh`，改 pre-push 模板运行 `sh scripts/test-pre-push.sh`，改 `dsh-plugin/` 运行 `cd dsh-plugin && npm test`。向 `main` 推送前，`.githooks/pre-push` 在插件主、次版本变化或版本未知时运行全量检查。
 
 ### Commit rules
 
@@ -46,7 +48,7 @@ single-context：根目录 `GLOSSARY.md` 加 `docs/adr/`。涉及业务或架构
 claude --plugin-dir <worktree>/skills --settings '{"enabledPlugins":{"gungnir@gungnir":false}}'
 ```
 
-部署 Gungnir 就是把本机 Claude、Codex、Grok 里的 Gungnir 插件更新到新版本。验收通过、推送到 `main` 后，运行 `sh scripts/sync-local-installs.sh`，并报告各处版本。
+部署前用 `sh scripts/sync-local-installs.sh` 预览本机安装差异。仅在用户授权同步、验收通过且版本已推送到 `main` 后，按 [同步说明](README.md#同步本机安装) 更新指定客户端。报告实际版本、备份位置、跳过项和失败项。
 
 ## 偏好
 

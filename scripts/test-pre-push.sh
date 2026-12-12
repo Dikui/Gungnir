@@ -4,7 +4,7 @@ set -eu
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 HOOK="$REPO/skills/setup-dikui-skills/pre-push.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-git init -q --bare "$T/remote.git"
+git init -q -b main --bare "$T/remote.git"
 git init -q -b main "$T/work"; cd "$T/work"
 git config user.email t@example.com; git config user.name t
 git remote add origin "$T/remote.git"
@@ -16,6 +16,24 @@ chmod +x .githooks/pre-push
 ver() { printf '{\n  "name": "x",\n  "version": "%s"\n}\n' "$1" > package.json; git add package.json; git commit -qm "v$1"; }
 runs() { [ -f "$T/ran" ] && wc -l < "$T/ran" | tr -d ' ' || echo 0; }
 expect() { [ "$(runs)" = "$1" ] || { echo "FAIL：$2，期望全量运行 $1 次，实际 $(runs) 次" >&2; exit 1; }; }
+
+# 模拟只有平铺安装的机器，避免读取开发者实际安装的插件。
+(
+  export HOME="$T/fake home" CODEX_HOME="$T/test codex" DSH_HOME="$T/test dsh"
+  mkdir -p "$HOME"
+  if sh "$HOOK" </dev/null 2>"$T/missing"; then
+    echo 'FAIL：扫描器缺失时应阻止推送' >&2
+    exit 1
+  fi
+  grep -q SAFE_PUSH_SCAN "$T/missing"
+  for dir in "$CODEX_HOME/skills" "$DSH_HOME/skills/gungnir"; do
+    mkdir -p "$dir/safe-push/scripts"
+    printf '%s\n' 'test "$1" = --unpushed && echo scanned >> "$HOME/calls"' > "$dir/safe-push/scripts/scan.sh"
+    sh "$HOOK" </dev/null
+    mv "$dir/safe-push/scripts/scan.sh" "$dir/used"
+  done
+  [ "$(wc -l < "$HOME/calls")" -eq 2 ]
+)
 
 ver 0.1.0; git push -q origin main 2>/dev/null; expect 1 '首次推送'
 ver 0.1.1; git push -q origin main 2>/dev/null; expect 1 '只升修订号'

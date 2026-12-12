@@ -1,5 +1,5 @@
 interface:
   display_name: "Safe Push"
-  short_description: "检查不应入库的内容，默认升修订号，提交并推送代码"
+  short_description: "核对提交范围和推送目标，完成安全扫描后按授权分别执行"
 policy:
   allow_implicit_invocation: true

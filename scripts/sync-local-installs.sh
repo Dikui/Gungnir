@@ -1,8 +1,16 @@
 #!/bin/sh
-# 把本机 Claude、Codex、Grok 里装的 Gungnir 插件更新到远端最新版。推送到 main 后运行。
-# 没装某个 CLI 或没装插件的就跳过；任一处失败不影响其他处，最后非零退出。
-# shortcut: dsh 插件从本地 tarball 安装、本机目前没装，不在这里同步；装上后再补。
+# 预览不会写入客户端。平铺安装和插件市场分别按授权更新。
 set -u
+here=$(cd "$(dirname "$0")" && pwd) || exit 1
+case "${1-}" in
+  ''|--preview|--dry-run) exec node "$here/sync-flat-skills.mjs" ;;
+  --apply)
+    [ "$#" -eq 3 ] || { echo "用法：$0 --apply codex|dsh <预览摘要>" >&2; exit 2; }
+    exec node "$here/sync-flat-skills.mjs" "$2" "$3" ;;
+  --plugins) [ "$#" -eq 1 ] || exit 2 ;;
+  *) echo "用法：$0 [--preview | --apply codex|dsh <预览摘要> | --plugins]" >&2; exit 2 ;;
+esac
+
 fail=0
 run() { echo "> $*"; "$@" || { echo "失败：$*" >&2; fail=1; }; }
 

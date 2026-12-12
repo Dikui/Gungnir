@@ -69,17 +69,31 @@ claude plugin install gungnir@gungnir
 
 线上和本地 marketplace 都叫 `gungnir`，二者只能选一种，不要同时添加。
 
+## 同步本机安装
+
+`sh scripts/sync-local-installs.sh` 只预览本机已有的同名技能，列出新增和更新路径、源版本及每个客户端的差异摘要。Codex 使用 `${CODEX_HOME:-$HOME/.codex}/skills`。DSH 优先检查 `${DSH_HOME:-$HOME/.dsh}/skills/gungnir`，没有该目录时检查其上级 `skills`。直接指向本仓库的技能链接随源码更新。
+
+核对差异后，按授权选择目标。以下命令中的摘要来自本次预览。
+
+```sh
+sh scripts/sync-local-installs.sh --apply codex "替换为 Codex 预览摘要"
+sh scripts/sync-local-installs.sh --apply dsh "替换为 DSH 预览摘要"
+```
+
+同步使用干净的已提交技能目录。替换前，原文件和包含校验值的 `manifest.json` 保存在 `~/.gungnir/backups/` 的独立子目录。摘要变化时重新预览。同步只更新目标中已安装的同名技能，保留本地独有文件。完成后逐文件核验内容和权限。出现中断时按清单核对已写入的路径，恢复前保留后续编辑。
+
+Claude、Codex、Grok 的插件市场安装另用 `sh scripts/sync-local-installs.sh --plugins`。此命令委托各自的 CLI 更新已安装插件并报告版本，不使用上述平铺副本的备份流程。
+
 ## 常用流程
 
 完整的选择指南在 [ask-dikui](./skills/ask-dikui/SKILL.md) 中，这里只列主干。
 
-**从想法到实现**
+用户当前的明确指令优先于技能默认流程。先确定要交付什么，只使用与目标相关的技能。
 
-1. `/grill-me` 访谈打磨想法；在项目仓库中，它把术语和决策写入 `GLOSSARY.md` 与 ADR。
-2. 一次会话能完成的，直接 `/implement`。
-3. 需要多次会话的，`/to-spec` 整理需求，`/to-tickets` 拆成可独立验证的任务，再用 `/implement` 处理整个任务单目录：按依赖分批，同批任务并行开发。
-4. `/implement` 内部用 `/tdd` 驱动实现，用 `/local-test` 做局部测试并沉淀测试，用 `/diff-review` 审查后提交。
-5. 推送前 `/safe-push` 检查不应入库的内容；需要 PR 正文时用 `/pr-body`；结束后可用 `/retro` 复盘。
+- 讨论设计用 `/grill-me`。需要记录术语或架构决策时，按授权写入项目词汇表或 ADR。
+- 整理需求用 `/to-spec`，拆分可独立验收的任务用 `/to-tickets`。仅需要草稿时在对话中交付。
+- 按任务单实施用 `/implement`。检查实际差异和受影响的行为，项目要求的检查照常完成。按需选用 `/tdd`、`/local-test` 和 `/diff-review`。
+- 提交或推送前用 `/safe-push` 核对变更和目标。仅授权提交时不推送。合并、部署、发布和清理分别依据本次授权执行。
 
 其他起点（缺陷积压、棘手缺陷、大任务规划、方案复查、实现比较、架构诊断）见 [ask-dikui](./skills/ask-dikui/SKILL.md)。
 
@@ -94,19 +108,19 @@ claude plugin install gungnir@gungnir
 - **[adversarial-review](./skills/adversarial-review/SKILL.md)**
   让独立攻击方寻找计划、需求或代码的反例，核实后报告成立的反例。
 - **[ask-dikui](./skills/ask-dikui/SKILL.md)**
-  根据当前任务推荐合适的技能及使用顺序。
+  按当前目标推荐适用技能，说明何时使用和何时结束。
 - **[cohesion-coupling](./skills/cohesion-coupling/SKILL.md)**
   用职责表、依赖图和共同修改记录，诊断模块的内聚与耦合问题。
 - **[diagnosing-bugs](./skills/diagnosing-bugs/SKILL.md)**
-  通过复现、缩小场景、验证假设和回归测试，诊断棘手缺陷或性能回退。
+  根据真实症状和证据定位故障，区分已验证的原因和待验证假设。
 - **[first-principles](./skills/first-principles/SKILL.md)**
   从目标和已验证事实重新推导方案，判断当前方向是否成立。
 - **[grill-me](./skills/grill-me/SKILL.md)**
-  通过持续提问打磨计划或设计；在项目仓库中同时记录词汇表和 ADR。
+  通过访谈澄清设计取舍，按授权记录术语和架构决策。
 - **[handoff](./skills/handoff/SKILL.md)**
   将当前对话整理成交接文档，供其他代理继续工作。
 - **[implement](./skills/implement/SKILL.md)**
-  按任务单实现一份需求或一组任务：无依赖的任务并行开发，局部测试后请用户验收，通过后合入、推送并部署。
+  按任务依赖实施、验证并交付验收证据。验收通过不自动触发合并、推送或部署。
 - **[improve-codebase-architecture](./skills/improve-codebase-architecture/SKILL.md)**
   查找可用小接口封装复杂行为的模块，生成可视化架构报告，再与用户讨论选中的方案。
 - **[mockup](./skills/mockup/SKILL.md)**
@@ -120,19 +134,19 @@ claude plugin install gungnir@gungnir
 - **[retro](./skills/retro/SKILL.md)**
   复盘一次编码会话。
 - **[safe-push](./skills/safe-push/SKILL.md)**
-  检查不应入库的内容，默认升修订号，提交并推送代码。
+  核对提交范围与推送目标，扫描敏感内容，按授权提交或推送。发布需要单独授权。
 - **[setup-dikui-skills](./skills/setup-dikui-skills/SKILL.md)**
   初始化仓库：配置规则文件、issue tracker、分流标签、领域文档、文档布局、测试命令和 pre-push 钩子。
 - **[to-spec](./skills/to-spec/SKILL.md)**
-  将当前讨论整理为需求文档，发布到项目 issue tracker。
+  将讨论整理成需求草稿，按授权写入本地文件或发布到项目 tracker。
 - **[to-tickets](./skills/to-tickets/SKILL.md)**
-  将计划、需求文档或当前讨论拆成可独立验证的任务，注明依赖后发布到项目 tracker。
+  拆分可独立验收的任务，注明依赖，按授权写入 tracker。
 - **[triage](./skills/triage/SKILL.md)**
-  对 issue 和范围内的外部 PR 分类、验证并更新处理状态，整理出可交给代理的任务说明。
+  核验 issue 或外部 PR，给出分类和处理建议，按授权评论或更新状态。
 - **[trial](./skills/trial/SKILL.md)**
-  在真实后端代码中并行实现两到三个方案，用同一组测试和测量比较，选定一版并删除其余。
+  在真实后端代码中用同一基准比较方案，保留选择依据，清理前确认范围。
 - **[wait-what](./skills/wait-what/SKILL.md)**
-  回答“为什么”、排查现象、机制、空间位置或改动效果类问题之前调用，决定用文字还是图示；用户没听懂时，补足背景并逐步升级解释方式。
+  针对理解缺口补充背景，按需用同一案例对比结构、过程或状态变化。
 - **[wayfinder](./skills/wayfinder/SKILL.md)**
   为一次会话无法规划清楚的大任务建立决策地图，逐项解决问题，直到实施路径明确。
 
@@ -147,7 +161,7 @@ claude plugin install gungnir@gungnir
 - **[grilling](./skills/grilling/SKILL.md)**
   围绕计划、决策或想法持续访谈的方法。
 - **[local-test](./skills/local-test/SKILL.md)**
-  只测试改动影响的范围，必要时构造场景测试，再筛选值得长期保留的测试写入项目。
+  执行与改动直接相关的检查，按需补充测试，保留失败证据并说明未覆盖项。
 - **[prototype](./skills/prototype/SKILL.md)**
   用临时原型验证一个设计问题：逻辑和状态是否合理，或界面应该是什么样。
 - **[research](./skills/research/SKILL.md)**

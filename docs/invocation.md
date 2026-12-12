@@ -32,13 +32,13 @@
 - Claude Code：不设 `disable-model-invocation`；`user-invocable: false` 仅用于用户不能直接调用的技能，目前为 `grilling`。
 - Codex：相邻 `agents/openai.yaml` 设置 `policy.allow_implicit_invocation: true`。
 
-技能描述说明用途，正文直接说明执行方法。
+描述写明适用场景，入口保留目标、授权边界和交付标准。模板、示例和特殊情况放在技能目录内的子文档，按需读取。用户当前的明确指令优先于技能默认流程。隐式调用不扩大写入或发布权限。
 
 ## 技能之间的引用
 
 - 入口技能需要基础技能时，写"通过 Skill 工具加载 `/grilling`"，或直接写 `/grilling`。技能引用统一以 `/技能名` 书写。DSH 目录安装保留原名。
 - 入口技能提到另一个入口技能（如 `/to-spec`、`/setup-dikui-skills`）时，可以推荐给用户，也允许模型隐式调用。
-- 只按文件路径读取普通参考文档，不属于调用另一个技能。
+- 普通参考文档通过相对路径引用。检查调用关系时，统计 `SKILL.md` 正文和它直接链接的同技能 Markdown 文档中的 `/技能名`。仅在未链接文件中出现的名称不计入索引。
 
 ## 新增或调整技能
 

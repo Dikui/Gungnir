@@ -1,5 +1,5 @@
 interface:
   display_name: "Implement"
-  short_description: "按任务单实现一份需求或一组任务：无依赖的任务并行开发，局部测试后请用户验收，通过后合入、推送并部署。"
+  short_description: "按任务单实现需求，验证受影响的行为并交付可复核的验收证据"
 policy:
   allow_implicit_invocation: true

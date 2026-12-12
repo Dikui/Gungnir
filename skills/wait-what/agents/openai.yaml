@@ -1,5 +1,5 @@
 interface:
   display_name: "Wait What"
-  short_description: "按问题选文字或图示解释；没听懂时补背景、逐步升级"
+  short_description: "补充理解所需的背景，通过具体例子、图示或交互说明关键变化"
 policy:
   allow_implicit_invocation: true

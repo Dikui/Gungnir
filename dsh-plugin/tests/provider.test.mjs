@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,7 +32,8 @@ test('list exposes every source skill under its original name', async () => {
   const candidates = await m.createProvider().list({})
   assert.equal(candidates.length, SKILL_NAMES.length)
   assert.equal(new Set(candidates.map((candidate) => candidate.name)).size, SKILL_NAMES.length)
-  assert.equal(candidates.length, 31)
+  const manifest = JSON.parse(readFileSync(new URL('../../skills/.claude-plugin/plugin.json', import.meta.url), 'utf8'))
+  assert.deepEqual(candidates.map(({ name }) => `./${name}`).sort(), manifest.skills.slice().sort())
   const names = new Set(candidates.map((candidate) => candidate.name))
   assert.deepEqual([...names].sort(), SKILL_NAMES)
   for (const candidate of candidates) {
