@@ -162,7 +162,7 @@ function allowed(file,s,    i) {
     return 0
 }
 function finding(cat,lev,reason,    f) {
-    if(allowed(file,content)) return
+    if(type!="M" && cat!=13 && allowed(file,content)) return
     f=file
     if(credential(f)) f=substr(f,1,4) "[REDACTED]"
     gsub(/[[:cntrl:]]/,"?",f)
@@ -190,7 +190,7 @@ FILENAME==ARGV[1] {
     s=$0; sub(/^[[:space:]]+/,"",s)
     first=s; sub(/[[:space:]].*$/, "",first)
     sub(/^[^[:space:]]+[[:space:]]*/,"",s)
-    if(s=="" || first=="*" || first=="**" || first !~ /\//) { print "safe-push: allow requires a scoped path and content regex" > "/dev/stderr"; invalid=1; next }
+    if(s=="" || first=="*" || first=="**" || first=="." || first==".." || (first !~ /\// && first ~ /[*?]/)) { print "safe-push: allow requires a scoped path and content regex" > "/dev/stderr"; invalid=1; next }
     dummy=("" ~ s); na++; ag[na]=glob(first); ar[na]=s
     next
 }

@@ -372,15 +372,64 @@ git add -- elsewhere.txt
 scan --staged
 assert_has 'same fake key outside allow path blocks' block 1
 
-for row in 'tests/fixtures/*' 'gh[p]_' '* gh[p]_' '** gh[p]_'; do
+for row in 'tests/fixtures/*' 'gh[p]_' '* gh[p]_' '** gh[p]_' '*.js gh[p]_' '?.js gh[p]_' 'package-*.json lockfile' '. gh[p]_' '.. gh[p]_'; do
     rules <<RULES
 \`\`\`safe-push-allow
 $row
 \`\`\`
 RULES
     scan --staged
-    if [ "$result" -eq 2 ] && [ -s "$tmp/err" ]; then pass 'invalid single/global allow rejected with diagnostic'; else fail 'invalid allow'; fi
+    if [ "$result" -eq 2 ] && [ -s "$tmp/err" ]; then pass "invalid single/global/root-wildcard allow rejected with diagnostic: $row"; else fail "invalid allow: $row"; fi
 done
+} > "$tmp/log" & pids="$pids $!"
+
+start; {
+newrepo
+rules <<'RULES'
+```safe-push-allow
+package-lock.json ^package-lock\.json$
+```
+RULES
+printf '{"version":"1.0.1"}\n' > package-lock.json
+git add -- package-lock.json
+scan --staged
+if [ "$result" -eq 0 ] && [ ! -s "$tmp/out" ]; then pass 'root exact allow exempts package-lock.json warning'; else fail 'root exact allow package-lock.json'; fi
+mkdir -p sub
+printf '{"version":"1.0.1"}\n' > sub/package-lock.json
+git add -- sub/package-lock.json
+scan --staged
+if [ "$result" -eq 0 ] && awk -F '\t' '$1=="warn" && $2==9 && $3=="sub/package-lock.json" { f=1 } END { exit !f }' "$tmp/out" && ! awk -F '\t' '$3=="package-lock.json" { f=1 } END { exit !f }' "$tmp/out"; then pass 'root exact allow does not match nested sub/package-lock.json'; else fail 'nested sub/package-lock.json'; fi
+git rm -q --cached -- sub/package-lock.json
+printf '{"token":"%s"}\n' "$key" > package-lock.json
+git add -- package-lock.json
+scan --staged
+if [ "$result" -eq 1 ] && has block 1; then pass 'root exact allow does not exempt credential in package-lock.json'; else fail 'credential in package-lock.json'; fi
+
+newrepo
+rules <<'RULES'
+```safe-push-allow
+bundle.js ^bytes=[0-9]+ exceeds 1 MiB$
+```
+RULES
+awk 'BEGIN { s="a"; for (i=0; i<6; i++) s=s s; for (i=0; i<16132; i++) print s }' > bundle.js
+git add -- bundle.js
+scan --staged
+if [ "$result" -eq 0 ] && [ ! -s "$tmp/out" ]; then pass 'root exact allow exempts over 1 MiB size warning on bundle.js'; else fail 'root exact allow bundle.js >1 MiB'; fi
+printf '\n%s%s\n' 'console.' 'log("debug");' >> bundle.js
+git add -- bundle.js
+scan --staged
+if [ "$result" -eq 0 ] && has warn 7 && ! has warn 6; then pass 'root exact allow on bundle.js keeps category 7 warning without category 6'; else fail 'bundle.js category 7 without category 6'; fi
+
+newrepo
+rules <<'RULES'
+```safe-push-allow
+(branch) gh[p]_
+(push) force requested
+```
+RULES
+git checkout -qb "topic-$key"
+scan --staged --force
+if [ "$result" -eq 1 ] && has block 12 && has warn 13; then pass 'synthetic branch and push identifiers cannot be exempted'; else fail 'synthetic identifier exemption'; fi
 } > "$tmp/log" & pids="$pids $!"
 
 start; {
